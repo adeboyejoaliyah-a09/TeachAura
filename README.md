@@ -105,19 +105,54 @@ All AI-generated educational material must be reviewable by teachers before use,
 
 ## Getting Started
 
-Install dependencies and generate the Prisma client:
+### Local PostgreSQL setup (PowerShell)
 
-```bash
-npm ci
-npm run db:generate
+Start Docker Desktop first. Create the local PostgreSQL 16 container once:
+
+```powershell
+docker run --name teachaura-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=teachaura -p 5432:5432 -d postgres:16
 ```
 
-Copy `.env.example` to `.env`, configure a reachable PostgreSQL `DATABASE_URL`, your Supabase project URL, and a random `SYNC_CURSOR_SECRET` of at least 32 characters. Use a restricted database role for the API, not the database owner. The frontend is served on port 3000; set the API's `PORT=3001` and `CORS_ORIGINS=http://localhost:3000`.
+For later sessions, start the existing container and wait until it is ready:
 
-Apply migrations, then start the API and frontend in separate terminals:
+```powershell
+docker start teachaura-pg
+docker exec teachaura-pg pg_isready -U postgres -d teachaura
+```
+
+The Prisma schema defines teacher-owned classes, subjects, academic sessions, terms, holidays/closures, timetable slots, lessons, and assessments. Teacher identity is the UUID `sub` from the verified Supabase JWT, stored as `teachers.id`; TeachAura does not store passwords or duplicate Supabase Auth users. Lesson plans/notes and assessment question sets are stored as JSONB content, with typed metadata and class/subject references. Once migrations are applied, row-level security is forced on tenant tables; lesson and assessment foreign keys also require their class and subject to have the same owner.
+
+Install dependencies, apply all checked-in migrations as the database owner, then create/update the restricted application role using the same SQL as CI:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm ci
+$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/teachaura?schema=public"
+npm run db:generate
+npm run db:deploy
+Get-Content -Raw .\scripts\grant-app-role.sql | docker exec -i teachaura-pg psql -U postgres -d teachaura -v app_role=teachaura_app -v app_password=app_password
+```
+
+The migration URL above must be a database-owner/migration role. For PostgreSQL integration tests, retain it as `DATABASE_URL` for fixture cleanup and explicitly use the restricted role as `TEST_DATABASE_URL`:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://teachaura_app:app_password@localhost:5432/teachaura?schema=public"
+npx vitest run tests/sync.postgres.test.ts
+```
+
+Use a separate terminal for API runtime with the restricted role and local-only password:
+
+```powershell
+$env:DATABASE_URL = "postgresql://teachaura_app:app_password@localhost:5432/teachaura?schema=public"
+$env:PORT = "3001"
+npm run dev:api
+```
+
+Configure your Supabase project URL and a random `SYNC_CURSOR_SECRET` of at least 32 characters in `.env`. The frontend is served on port 3000; set the API's `CORS_ORIGINS=http://localhost:3000`.
+
+Run the API and frontend in separate terminals:
 
 ```bash
-npm run db:deploy
 npm run dev:api
 ```
 
@@ -134,7 +169,7 @@ npm run check
 npm run test:server
 ```
 
-PostgreSQL integration tests run only when `TEST_DATABASE_URL` is set to the restricted application role.
+PostgreSQL integration tests run only when `TEST_DATABASE_URL` is set to a reachable, restricted application role. Without it, those cases are skipped; a successful unit/build check is not evidence that migrations or PostgreSQL RLS work.
 
 
 ---

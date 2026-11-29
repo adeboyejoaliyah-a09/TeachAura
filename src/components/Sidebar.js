@@ -28,7 +28,7 @@ export function renderSidebar(state) {
               class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${isTeacher ? "bg-primary text-white shadow-sm" : "text-on-surface-variant hover:text-on-surface"}"
             >
               <span class="material-symbols-outlined text-[16px]">person</span>
-              <span class="hidden md:inline">Teacher</span>
+              <span class="sr-only md:not-sr-only">Teacher</span>
             </button>
             <button 
               type="button" 
@@ -36,7 +36,7 @@ export function renderSidebar(state) {
               class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${!isTeacher ? "bg-primary text-white shadow-sm" : "text-on-surface-variant hover:text-on-surface"}"
             >
               <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span>
-              <span class="hidden md:inline">Admin</span>
+              <span class="sr-only md:not-sr-only">Admin</span>
             </button>
           </div>
         </div>
@@ -54,7 +54,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "overview" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">grid_view</span>
-                <span class="hidden md:inline">Dashboard Overview</span>
+                <span class="sr-only md:not-sr-only">Dashboard Overview</span>
               </a>
 
               <a 
@@ -63,7 +63,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "lesson-planning" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
-                <span class="hidden md:inline">AI Lesson Prep Studio</span>
+                <span class="sr-only md:not-sr-only">AI Lesson Prep Studio</span>
               </a>
 
               <a 
@@ -73,7 +73,7 @@ export function renderSidebar(state) {
               >
                 <div class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm">
                   <span class="material-symbols-outlined text-[20px]">slideshow</span>
-                  <span class="hidden md:inline">Guided Teaching Mode</span>
+                  <span class="sr-only md:not-sr-only">Guided Teaching Mode</span>
                 </div>
                 <span class="hidden md:inline w-2 h-2 rounded-full bg-primary animate-pulse" title="Live class ready"></span>
               </a>
@@ -84,7 +84,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "weekly-planner" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">calendar_month</span>
-                <span class="hidden md:inline">Weekly Planner &amp; Syllabus</span>
+                <span class="sr-only md:not-sr-only">Weekly Planner &amp; Syllabus</span>
               </a>
 
               <a 
@@ -93,7 +93,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "assessment-studio" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">quiz</span>
-                <span class="hidden md:inline">Assessment &amp; Questions</span>
+                <span class="sr-only md:not-sr-only">Assessment &amp; Questions</span>
               </a>
 
               <a 
@@ -103,7 +103,7 @@ export function renderSidebar(state) {
               >
                 <div class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm">
                   <span class="material-symbols-outlined text-[20px]">military_tech</span>
-                  <span class="hidden md:inline">Badges &amp; Streaks</span>
+                  <span class="sr-only md:not-sr-only">Badges &amp; Streaks</span>
                 </div>
                 <span class="hidden md:inline px-2 py-0.5 rounded-full text-[10px] font-bold bg-tertiary-fixed text-on-tertiary-fixed">14D</span>
               </a>
@@ -116,7 +116,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "admin-dashboard" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
-                <span class="hidden md:inline">School Admin Overview</span>
+                <span class="sr-only md:not-sr-only">School Admin Overview</span>
               </a>
 
               <a 
@@ -125,7 +125,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "teacher-performance" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">insights</span>
-                <span class="hidden md:inline">Teacher Performance</span>
+                <span class="sr-only md:not-sr-only">Teacher Performance</span>
               </a>
 
               <a 
@@ -134,7 +134,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "achievements-and-streaks" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">military_tech</span>
-                <span class="hidden md:inline">Badges &amp; Gamification</span>
+                <span class="sr-only md:not-sr-only">Badges &amp; Gamification</span>
               </a>
 
               <a 
@@ -143,7 +143,7 @@ export function renderSidebar(state) {
                 class="flex items-center justify-center md:justify-start gap-0 md:gap-space-sm px-2 md:px-space-md py-2.5 rounded-lg text-sm transition-all ${currentView === "assessment-studio" ? "bg-primary-container text-on-primary-container font-semibold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}"
               >
                 <span class="material-symbols-outlined text-[20px]">quiz</span>
-                <span class="hidden md:inline">Term Assessment Bank</span>
+                <span class="sr-only md:not-sr-only">Term Assessment Bank</span>
               </a>
             `
             }

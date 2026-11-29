@@ -37,6 +37,11 @@ enum HolidayClosureKind {
   closure
 }
 
+enum LessonMaterialType {
+  lesson_note
+  lesson_plan
+}
+
 model Teacher {
   id               String                @id @db.Uuid
   role             TeacherRole           @default(teacher)
@@ -52,6 +57,8 @@ model Teacher {
   terms            Term[]
   holidaysClosures HolidayClosure[]
   timetableSlots   TimetableSlot[]
+  lessons          Lesson[]
+  assessments      Assessment[]
   syncChanges      SyncChange[]
   createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -87,7 +94,10 @@ model SchoolClass {
   deletedAt      DateTime?             @map("deleted_at") @db.Timestamptz(6)
   subjects       TeacherClassSubject[]
   timetableSlots TimetableSlot[]
+  lessons        Lesson[]
+  assessments    Assessment[]
 
+  @@unique([ownerId, id])
   @@index([ownerId, updatedAt])
   @@index([ownerId, deletedAt])
   @@index([updatedAt])
@@ -105,7 +115,10 @@ model Subject {
   version        Int                   @default(1)
   classSubjects  TeacherClassSubject[]
   timetableSlots TimetableSlot[]
+  lessons        Lesson[]
+  assessments    Assessment[]
 
+  @@unique([ownerId, id])
   @@index([ownerId, updatedAt])
   @@index([ownerId, deletedAt])
   @@index([updatedAt])
@@ -229,6 +242,55 @@ model TimetableSlot {
   @@index([subjectId])
   @@index([updatedAt])
   @@map("timetable_slots")
+}
+
+model Lesson {
+  id           String             @id @default(uuid()) @db.Uuid
+  ownerId      String             @map("owner_id") @db.Uuid
+  owner        Teacher            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  classId      String             @map("class_id") @db.Uuid
+  class        SchoolClass        @relation(fields: [ownerId, classId], references: [ownerId, id], onDelete: Cascade)
+  subjectId    String             @map("subject_id") @db.Uuid
+  subject      Subject            @relation(fields: [ownerId, subjectId], references: [ownerId, id], onDelete: Cascade)
+  materialType LessonMaterialType @map("material_type")
+  title        String             @db.VarChar(200)
+  topic        String             @db.VarChar(200)
+  content      Json               @db.JsonB
+  version      Int                @default(1)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?          @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([ownerId, updatedAt])
+  @@index([ownerId, deletedAt])
+  @@index([classId])
+  @@index([subjectId])
+  @@map("lessons")
+}
+
+model Assessment {
+  id              String      @id @default(uuid()) @db.Uuid
+  ownerId         String      @map("owner_id") @db.Uuid
+  owner           Teacher     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  classId         String      @map("class_id") @db.Uuid
+  class           SchoolClass @relation(fields: [ownerId, classId], references: [ownerId, id], onDelete: Cascade)
+  subjectId       String      @map("subject_id") @db.Uuid
+  subject         Subject     @relation(fields: [ownerId, subjectId], references: [ownerId, id], onDelete: Cascade)
+  title           String      @db.VarChar(200)
+  topic           String      @db.VarChar(200)
+  totalMarks      Int?        @map("total_marks")
+  durationMinutes Int?        @map("duration_minutes")
+  content         Json        @db.JsonB
+  version         Int         @default(1)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([ownerId, updatedAt])
+  @@index([ownerId, deletedAt])
+  @@index([classId])
+  @@index([subjectId])
+  @@map("assessments")
 }
 
 model SyncChange {

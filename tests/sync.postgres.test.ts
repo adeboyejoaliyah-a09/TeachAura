@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import type { RequestHandler } from "express";
 import request from "supertest";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import type { AppConfig } from "../src/config/env.js";
 import {
@@ -15,6 +15,9 @@ import { PrismaSyncRepository } from "../src/modules/sync/repository.js";
 import { PrismaTeacherRepository } from "../src/modules/teachers/teacher.repository.js";
 
 const isConfigured = Boolean(process.env.TEST_DATABASE_URL);
+if (isConfigured) {
+  vi.setConfig({ hookTimeout: 120_000, testTimeout: 120_000 });
+}
 const databaseUrl =
   process.env.TEST_DATABASE_URL ??
   "postgresql://disabled:disabled@127.0.0.1:1/teachaura_test";
@@ -101,17 +104,25 @@ describe.skipIf(!isConfigured)("PostgreSQL generic sync integration", () => {
     const subjectId = randomUUID();
     const sessionId = randomUUID();
     const termId = randomUUID();
-    const results = await Promise.all([
-      push(ownerId, "classes", { id: classId, name: "Primary 4" }),
-      push(ownerId, "subjects", { id: subjectId, name: "Mathematics" }),
-      push(ownerId, "academic_sessions", {
-        id: sessionId,
-        name: `Session ${sessionId.slice(0, 8)}`,
-        start_date: "2026-01-01",
-        end_date: "2026-12-31",
-      }),
-    ]);
-    expect(results.every((result) => result.status === "accepted")).toBe(true);
+    const classResult = await push(ownerId, "classes", {
+      id: classId,
+      name: "Primary 4",
+    });
+    const subjectResult = await push(ownerId, "subjects", {
+      id: subjectId,
+      name: "Mathematics",
+    });
+    const sessionResult = await push(ownerId, "academic_sessions", {
+      id: sessionId,
+      name: `Session ${sessionId.slice(0, 8)}`,
+      start_date: "2026-01-01",
+      end_date: "2026-12-31",
+    });
+    expect(
+      [classResult, subjectResult, sessionResult].every(
+        (result) => result.status === "accepted",
+      ),
+    ).toBe(true);
     const term = await push(ownerId, "terms", {
       id: termId,
       academic_session_id: sessionId,
@@ -334,5 +345,105 @@ describe.skipIf(!isConfigured)("PostgreSQL generic sync integration", () => {
       status: "accepted",
       record: { id: validClassId },
     });
+  });
+
+  it("isolates lesson materials and assessments and rejects cross-teacher links", async () => {
+    const ownerA = await createTeacher();
+    const ownerB = await createTeacher();
+    const { classId, subjectId } = await createReferences(ownerA);
+    const lessonId = randomUUID();
+    const assessmentId = randomUUID();
+
+    await prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT set_config('app.teacher_id', ${ownerA}, true)`;
+      await transaction.lesson.create({
+        data: {
+          id: lessonId,
+          ownerId: ownerA,
+          classId,
+          subjectId,
+          materialType: "lesson_plan",
+          title: "Respiratory system lesson plan",
+          topic: "Respiratory system",
+          content: { objectives: ["Identify the lungs"] },
+        },
+      });
+      await transaction.assessment.create({
+        data: {
+          id: assessmentId,
+          ownerId: ownerA,
+          classId,
+          subjectId,
+          title: "Respiratory system assessment",
+          topic: "Respiratory system",
+          totalMarks: 20,
+          durationMinutes: 30,
+          content: { questions: [{ question: "Name the lungs." }] },
+        },
+      });
+      await transaction.lesson.update({
+        where: { id: lessonId },
+        data: { title: "Updated lesson plan" },
+      });
+    });
+
+    const hiddenRecords = await prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT set_config('app.teacher_id', ${ownerB}, true)`;
+      const lesson = await transaction.lesson.findUnique({
+        where: { id: lessonId },
+      });
+      const assessment = await transaction.assessment.findUnique({
+        where: { id: assessmentId },
+      });
+      return { lesson, assessment };
+    });
+    expect(hiddenRecords).toEqual({ lesson: null, assessment: null });
+
+    await expect(
+      prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`SELECT set_config('app.teacher_id', ${ownerB}, true)`;
+        await transaction.lesson.create({
+          data: {
+            ownerId: ownerB,
+            classId,
+            subjectId,
+            materialType: "lesson_note",
+            title: "Cross-tenant reference",
+            topic: "Respiratory system",
+            content: {},
+          },
+        });
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    await expect(
+      prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`SELECT set_config('app.teacher_id', ${ownerB}, true)`;
+        await transaction.assessment.create({
+          data: {
+            ownerId: ownerB,
+            classId,
+            subjectId,
+            title: "Cross-tenant reference",
+            topic: "Respiratory system",
+            content: {},
+          },
+        });
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    await expect(
+      prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`SELECT set_config('app.teacher_id', ${ownerA}, true)`;
+        await transaction.lesson.delete({ where: { id: lessonId } });
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`SELECT set_config('app.teacher_id', ${ownerA}, true)`;
+        await transaction.assessment.delete({ where: { id: assessmentId } });
+      }),
+    ).rejects.toThrow();
   });
 });

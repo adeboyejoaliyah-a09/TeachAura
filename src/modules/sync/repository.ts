@@ -11,6 +11,8 @@ import {
 } from "./registry.js";
 import { pushResultSchema, type PushResult } from "./schemas.js";
 
+const transactionOptions = { maxWait: 10_000, timeout: 15_000 };
+
 export interface PulledChange {
   change_id: string;
   entity: SyncEntity;
@@ -180,7 +182,7 @@ export class PrismaSyncRepository implements SyncRepository {
           },
         });
         return result;
-      });
+      }, transactionOptions);
     } catch (error) {
       if (isPrismaUniqueViolation(error)) {
         return this.saveIdConflict(ownerId, change);
@@ -343,7 +345,7 @@ export class PrismaSyncRepository implements SyncRepository {
         },
       });
       return result;
-    });
+    }, transactionOptions);
   }
 
   async pullChanges(
@@ -385,6 +387,6 @@ export class PrismaSyncRepository implements SyncRepository {
         nextSequence: page.at(-1)?.sequence.toString() ?? afterSequence,
         hasMore: rows.length > limit,
       };
-    });
+    }, transactionOptions);
   }
 }

@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 
+const transactionOptions = { maxWait: 10_000, timeout: 15_000 };
+
 export interface TeacherProfile {
   id: string;
   role: "teacher" | "school_admin";
@@ -29,6 +31,6 @@ export class PrismaTeacherRepository implements TeacherRepository {
         plan: teacher.plan,
         school_id: teacher.schoolId,
       };
-    });
+    }, transactionOptions);
   }
 }
